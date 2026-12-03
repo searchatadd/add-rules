@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>ADD 소규·법령</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="bar-row">
+      <button id="backBtn" class="icon-btn" type="button" aria-label="목록으로">←</button>
+      <div class="brand">
+        <span class="brand-mark">📜</span>
+        <span class="brand-name">ADD 소규·법령</span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab is-on" id="tabRules" type="button" role="tab" aria-selected="true">내부규정</button>
+        <button class="tab" id="tabLaws" type="button" role="tab" aria-selected="false">법령</button>
+      </div>
+    </div>
+    <div class="db-strip">
+      <span class="db-date">DB 기준 2026.12.04</span>
+      <a class="db-update" href="prompt:ADD 소규·법령 앱의 알리오 내규 DB를 최신으로 업데이트해 주세요.">🔄 DB 업데이트</a>
+    </div>
+  </header>
+
+  <main id="panes">
+    <section id="listPane" aria-label="규정 목록">
+      <div class="searchbar">
+        <input id="searchInput" type="search" inputmode="search" autocomplete="off"
+               placeholder="규정명·본문 검색 (예: 휴가, 계약, 소규)" aria-label="검색어">
+        <button id="searchClear" class="clear-btn" type="button" aria-label="지우기" hidden>✕</button>
+      </div>
+      <div id="filters" class="chips" role="group" aria-label="분류 필터"></div>
+      <div id="listMeta" class="list-meta"></div>
+      <div id="treeWrap" class="scroll"></div>
+    </section>
+
+    <section id="readerPane" class="scroll" aria-label="규정 본문"></section>
+
+    <section id="lawPane" class="scroll" aria-label="법령·행정규칙" hidden>
+      <div class="law-wrap">
+
+        <div class="card">
+          <h2 class="card-title">국가법령정보센터에서 찾기</h2>
+          <p class="card-desc">법령·행정규칙 이름을 넣고 검색하면 law.go.kr에서 결과를 엽니다.</p>
+          <div class="law-search">
+            <input id="lawQuery" type="search" autocomplete="off" placeholder="법령·행정규칙 이름 (예: 방위사업법)" aria-label="법령·행정규칙 검색어">
+          </div>
+          <div class="law-search-btns">
+            <a id="lawSearchLaw" class="btn primary" href="https://www.law.go.kr/LSW/lsSc.do?menuId=1&amp;subMenuId=15&amp;tabMenuId=81&amp;query=">법령 검색</a>
+            <a id="lawSearchAdm" class="btn" href="https://www.law.go.kr/LSW/admRulSc.do?menuId=1&amp;subMenuId=41&amp;tabMenuId=181&amp;query=">행정규칙 검색</a>
+          </div>
+          <div id="quickAdd" class="quick-add" hidden>
+            <div class="qa-label" id="qaLabel"></div>
+            <div class="qa-btns">
+              <button class="chip-btn" id="qaLaw" type="button">＋ 법령으로 저장</button>
+              <button class="chip-btn" id="qaAdm" type="button">＋ 행정규칙으로 저장</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="card">
+          <h2 class="card-title">자주 보는 법령</h2>
+          <p class="card-desc">법률 이름을 누르면 본문이 열립니다. 아래 시행령·시행규칙으로 바로 갈 수 있습니다.</p>
+          <ul id="bmLawList" class="bm-set-list"></ul>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">행정규칙</h2>
+          <ul id="bmAdmList" class="bm-set-list"></ul>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">내가 추가한 즐겨찾기</h2>
+          <ul id="bmCustomList" class="bm-set-list"></ul>
+
+          <form id="bmForm" class="bm-form" autocomplete="off">
+            <div class="bm-form-row">
+              <input id="bmName" type="text" placeholder="법령·행정규칙 이름 (예: 국가재정법)" aria-label="법령·행정규칙 이름">
+              <button class="btn primary" type="submit">추가</button>
+            </div>
+            <div class="seg" role="group" aria-label="종류 선택">
+              <button class="seg-btn is-on" id="kindLaw" type="button" aria-pressed="true">법령</button>
+              <button class="seg-btn" id="kindAdm" type="button" aria-pressed="false">행정규칙</button>
+            </div>
+            <button class="link-btn" id="urlToggle" type="button">직접 주소로 추가</button>
+            <div id="urlBox" class="url-box" hidden>
+              <input id="bmUrl" type="text" inputmode="url" placeholder="https://www.law.go.kr/..." aria-label="주소">
+            </div>
+          </form>
+          <p id="bmMsg" class="msg" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="card">
+          <h2 class="card-title">바로 가기</h2>
+          <ul class="bm-list">
+            <li><a href="https://www.law.go.kr/LSW/main.html">국가법령정보센터</a></li>
+            <li><a href="https://www.law.go.kr/LSW/lsSc.do?menuId=1&amp;subMenuId=15&amp;tabMenuId=81&amp;query=">법령 검색</a></li>
+            <li><a href="https://www.law.go.kr/LSW/admRulSc.do?menuId=1&amp;subMenuId=41&amp;tabMenuId=181&amp;query=">행정규칙(훈령·예규) 검색</a></li>
+            <li><a href="https://www.alio.go.kr/item/itemOrganList.do?apbaId=C0345&amp;reportFormRootNo=21110">ALIO 국방과학연구소 내부규정 원문</a></li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+  </main>
+</div>
+<script src="regs-1.js"></script>
+<script src="regs-2.js"></script>
+<script src="regs-3.js"></script>
+<script src="regs-4.js"></script>
+<script src="regs-5.js"></script>
+<script src="regs-6.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
