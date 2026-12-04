@@ -65,6 +65,73 @@
     return s.replace(/[\s\u00a0]+/g, '').replace(/\/$/, '').toLowerCase();
   }
 
+  // 피클 앱 화면이 아닌 곳(웹 브라우저)인지. 웹에서는 prompt: 링크가 아무 일도 하지 않으므로
+  // 피클 전용 버튼(DB 업데이트)을 숨긴다.
+  function isWebPage() {
+    var proto = (location.protocol || '').toLowerCase();
+    var host = (location.hostname || '').toLowerCase();
+    if (/\.github\.io$/.test(host)) return true;          // GitHub Pages
+    if (proto === 'file:') return true;                    // 내려받은 파일
+    if (proto !== 'http:' && proto !== 'https:') return false; // pickle:// 등 앱 화면
+    if (!host || host === 'localhost' || /^127\./.test(host) || /(^|\.)pickle(\.|$)/.test(host)) return false;
+    // 앱의 웹뷰(브리지가 있는 화면)면 앱으로 본다.
+    if (window.ReactNativeWebView || window.flutter_inappwebview || (window.webkit && window.webkit.messageHandlers)) return false;
+    return true;
+  }
+
+  // ---------- law.go.kr 주소 → 법령명 ----------
+  // https://www.law.go.kr/법령/방위사업법/(17361,20200901)
+  // https://www.law.go.kr/행정규칙/국방전력발전업무훈령
+  // https://www.law.go.kr/LSW/lsSc.do?...&query=방위사업법
+  // law.go.kr/법령/방위사업법  (스킴 없이 붙여넣은 것)
+  function isLawUrl(s) {
+    var v = String(s || '').trim();
+    if (!v) return false;
+    return /^(?:https?:\/\/)?(?:www\.)?law\.go\.kr(?:[\/?#]|$)/i.test(v) || /^https?:\/\/\S*law\.go\.kr/i.test(v);
+  }
+
+  function cleanLawName(raw) {
+    var s = String(raw || '');
+    try { s = decodeURIComponent(s); } catch (e) {}
+    s = s.replace(/[\u200b\u00ad\ufeff]/g, '');
+    s = s.replace(/\s*\(\s*\d{3,}\s*[,，]\s*\d{4,8}\s*\)\s*$/, ''); // (17361,20200901)
+    s = s.replace(/\/+$/, '');
+    s = s.replace(/\/+/g, ' ');
+    s = s.replace(/[\s\u00a0]+/g, ' ').trim();
+    return s;
+  }
+
+  function parseLawUrl(raw) {
+    var src = String(raw || '').trim();
+    if (!/law\.go\.kr/i.test(src)) return null;
+    var url;
+    try {
+      url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(src) ? src : 'https://' + src.replace(/^\/+/, ''));
+    } catch (e) { return null; }
+    if (!/(^|\.)law\.go\.kr$/i.test(url.hostname || '')) return null;
+
+    var path = url.pathname || '';
+    try { path = decodeURIComponent(path); } catch (e) {}
+    var segs = path.split('/').filter(Boolean);
+    var kind = '';
+    var name = '';
+    for (var i = 0; i < segs.length; i++) {
+      if (segs[i] === '법령') { kind = 'law'; name = segs[i + 1] || ''; break; }
+      if (segs[i] === '행정규칙') { kind = 'adm'; name = segs[i + 1] || ''; break; }
+    }
+    if (!name) {
+      var q = url.searchParams.get('query') || url.searchParams.get('searchQuery') || '';
+      if (q) {
+        name = q;
+        kind = /admRul|행정규칙/i.test(url.pathname + url.search) ? 'adm' : 'law';
+      }
+    }
+    name = cleanLawName(name);
+    if (!name) return { name: '', kind: kind || 'law', url: url.href };
+    kind = kind || 'law';
+    return { name: name, kind: kind, url: directUrl(name, kind) };
+  }
+
   var state = {
     tab: 'rules',
     q: '',
@@ -431,8 +498,7 @@
           class: 'btn', type: 'button', text: '제·개정 ' + r.hist.length + '건',
           onclick: function () { togglePanel('hist'); }
         }),
-        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null,
-        el('a', { class: 'btn', href: 'prompt:이 규정의 최근 개정 내용과 달라진 부분을 정리해줘. (ADD 소규·법령 · ' + r.title + ')', text: '개정 내용 물어보기' })
+        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null
       )
     );
 
@@ -878,6 +944,10 @@
 
   function syncLawLinks() {
     var q = lawQuery.value.trim();
+    if (isLawUrl(q)) {
+      var p = parseLawUrl(q);
+      if (p && p.name) q = p.name;
+    }
     $('#lawSearchLaw').setAttribute('href', q ? LAW_SEARCH + encodeURIComponent(q) : LAW_SEARCH);
     $('#lawSearchAdm').setAttribute('href', q ? ADM_SEARCH + encodeURIComponent(q) : ADM_SEARCH);
     if (q) {
@@ -902,9 +972,12 @@
   }
 
   function quickAddRun(kind) {
-    var q = lawQuery.value.trim();
-    if (!q) return;
-    var item = { t: q, k: kind, u: directUrl(q, kind), s: searchUrlOf(q, kind) };
+    var raw = lawQuery.value.trim();
+    if (!raw) return;
+    var name = raw;
+    var parsed = isLawUrl(raw) ? parseLawUrl(raw) : null;
+    if (parsed && parsed.name) { kind = parsed.kind; name = parsed.name; }
+    var item = { t: name, k: kind, u: directUrl(name, kind), s: searchUrlOf(name, kind) };
     var added = addBookmark(item);
     renderBookmarks();
     flashQa(added ? '즐겨찾기에 추가했습니다 ✓' : '이미 즐겨찾기에 있습니다.');
@@ -943,20 +1016,74 @@
     if (on) bmUrl.focus();
   });
 
+  // 이름 칸이든 주소 칸이든 law.go.kr 주소를 붙여넣으면 이름과 종류를 채운다.
+  function absorbLawUrl(raw) {
+    var p = parseLawUrl(raw);
+    if (!p) return false;
+    if (!p.name) {
+      bmMessage('주소에서 법령·행정규칙 이름을 찾지 못했습니다. 이름을 직접 넣어 주세요.');
+      return false;
+    }
+    setAddKind(p.kind);
+    bmName.value = p.name;
+    bmUrl.value = p.url;
+    if (urlBox.hidden) {
+      urlBox.hidden = false;
+      $('#urlToggle').textContent = '주소 직접 입력 닫기';
+    }
+    bmMessage('‘' + p.name + '’ ' + (p.kind === 'adm' ? '행정규칙' : '법령') + '으로 인식했습니다. [추가]를 누르세요.');
+    return true;
+  }
+
+  function onMaybeUrl(input, which) {
+    var v = input.value.trim();
+    if (!isLawUrl(v)) return;
+    if (which === 'name') { absorbLawUrl(v); return; }
+    // 주소 칸: 이미 적어 둔 이름은 그대로 두고 비어 있을 때만 채운다.
+    if (!bmName.value.trim()) { absorbLawUrl(v); return; }
+    var p = parseLawUrl(v);
+    if (p && p.name) {
+      setAddKind(p.kind);
+      bmMessage('주소를 ‘' + p.name + '’ ' + (p.kind === 'adm' ? '행정규칙' : '법령') + '으로 인식했습니다.');
+    }
+  }
+
+  function watchUrlInput(input, which) {
+    ['paste', 'blur'].forEach(function (ev) {
+      input.addEventListener(ev, function () {
+        setTimeout(function () { onMaybeUrl(input, which); }, 0);
+      });
+    });
+  }
+  watchUrlInput(bmName, 'name');
+  watchUrlInput(bmUrl, 'url');
+
   $('#bmForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var name = bmName.value.trim();
     var raw = bmUrl.value.trim();
+    var urlText = isLawUrl(raw) ? raw : (!raw && isLawUrl(name) ? name : '');
+    var parsed = urlText ? parseLawUrl(urlText) : null;
     var item;
-    if (raw) {
+
+    if (parsed && parsed.name) {
+      setAddKind(parsed.kind);
+      item = { t: parsed.name, k: parsed.kind, u: parsed.url, s: searchUrlOf(parsed.name, parsed.kind) };
+    } else if (parsed) {
+      bmMessage('주소에서 법령·행정규칙 이름을 찾지 못했습니다. 이름을 직접 넣어 주세요.');
+      return;
+    } else if (raw) {
       if (!/^https?:\/\//i.test(raw)) {
         bmMessage('주소는 https:// 로 시작해야 합니다.');
         return;
       }
       item = { t: name || raw, k: addKind, u: raw, s: '' };
+    } else if (/^https?:\/\//i.test(name)) {
+      // law.go.kr이 아닌 주소를 이름 칸에 그대로 넣은 경우: 주소 그대로 저장
+      item = { t: name, k: addKind, u: name, s: '' };
     } else {
       if (!name) {
-        bmMessage('법령·행정규칙 이름을 넣어 주세요.');
+        bmMessage('법령·행정규칙 이름이나 law.go.kr 주소를 넣어 주세요.');
         return;
       }
       item = { t: name, k: addKind, u: directUrl(name, addKind), s: searchUrlOf(name, addKind) };
@@ -989,6 +1116,13 @@
     var qsaved = localStorage.getItem(Q_KEY);
     if (qsaved) lawQuery.value = qsaved;
   } catch (e) {}
+
+  // 웹 브라우저에서는 피클 전용 DB 업데이트 버튼을 숨긴다. DB 기준 날짜는 그대로 둔다.
+  if (isWebPage()) {
+    document.body.classList.add('is-web');
+    var dbUpdateBtn = document.querySelector('.db-strip a.db-update');
+    if (dbUpdateBtn && dbUpdateBtn.parentNode) dbUpdateBtn.parentNode.removeChild(dbUpdateBtn);
+  }
 
   renderFilters();
   renderList();

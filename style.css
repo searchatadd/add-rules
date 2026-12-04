@@ -677,6 +677,7 @@ body.reader-open .icon-btn { display: inline-flex; }
 
 /* 추가 폼 */
 .bm-form { margin-top: 12px; }
+.bm-hint { font-size: 11.5px; color: var(--muted); margin: 7px 0 0; line-height: 1.55; }
 .bm-form-row { display: flex; gap: 8px; align-items: stretch; }
 .bm-form-row input { flex: 1 1 auto; min-width: 0; }
 .bm-form-row .btn { flex: 0 0 auto; padding: 10px 15px; }
