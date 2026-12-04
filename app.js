@@ -882,8 +882,7 @@
 
     var lawUl = $('#bmLawList');
     var admUl = $('#bmAdmList');
-    var cusUl = $('#bmCustomList');
-    clear(lawUl); clear(admUl); clear(cusUl);
+    clear(lawUl); clear(admUl);
 
     PRESET_LAW.forEach(function (g) {
       var item = lawItem(g.n);
@@ -900,47 +899,129 @@
       admUl.appendChild(setRow(item, store));
     });
 
-    var customCount = 0;
+    // 사용자가 추가한 항목은 따로 모으지 않고 종류에 따라 두 목록 맨 아래에 붙인다.
     store.custom.forEach(function (c) {
       if (!c || !c.u) return;
       if (hidden[canon(c.u)]) return;
-      customCount++;
-      var item = { t: c.t || c.u, u: c.u, s: c.s || '', k: c.k || 'law' };
-      cusUl.appendChild(setRow(item, store));
+      var kind = c.k === 'adm' ? 'adm' : 'law';
+      var subs = (Array.isArray(c.subs) ? c.subs : []).map(function (s) {
+        return { u: directUrl(s, kind), label: s };
+      });
+      var item = { t: c.t || c.u, u: c.u, s: c.s || '', k: kind, subs: subs };
+      (kind === 'adm' ? admUl : lawUl).appendChild(setRow(item, store));
     });
-    if (!customCount) cusUl.appendChild(el('li', { class: 'empty-inline', text: '아직 없습니다. 아래에서 이름만 넣으면 바로 추가됩니다.' }));
   }
 
-  function addBookmark(item) {
+  // ---------- 즐겨찾기 추가 (법률·시행령·시행규칙 세트 묶기) ----------
+  // ‘국가재정법 시행령’처럼 시행령·시행규칙이 붙은 이름에서 모법 이름만 뽑는다.
+  function baseLawName(name) {
+    var n = String(name || '').replace(/[\s\u00a0]+/g, ' ').trim();
+    var m = n.match(/^(.*?\S)\s*(시행령|시행규칙)$/);   // 띄어쓰기가 빠져 있어도 떼어 낸다
+    return m ? m[1].trim() : '';
+  }
+  // 하나만 넣어도 함께 묶을 세트. …직제는 시행규칙만, 그 밖의 법률은 시행령·시행규칙.
+  function setNamesOf(base) {
+    return /직제$/.test(base) ? [base + ' 시행규칙'] : [base + ' 시행령', base + ' 시행규칙'];
+  }
+
+  function findCustom(store, url) {
+    var key = canon(url);
+    for (var i = 0; i < store.custom.length; i++) {
+      if (store.custom[i] && canon(store.custom[i].u) === key) return store.custom[i];
+    }
+    return null;
+  }
+
+  // 이미 기본 목록이나 사용자 목록에 있는지 (주소 기준)
+  function knownGroups(store) {
+    var m = {};
+    PRESET_LAW.forEach(function (g) { m[canon(directUrl(g.n, 'law'))] = { preset: true, name: g.n }; });
+    PRESET_ADM.forEach(function (g) { m[canon(directUrl(g.n, 'adm'))] = { preset: true, name: g.n }; });
+    store.custom.forEach(function (c) {
+      if (c && c.u) m[canon(c.u)] = { preset: false, name: c.t || c.u };
+    });
+    return m;
+  }
+
+  function addLawBookmark(name, url) {
     var store = loadStore();
+    var disp = String(name || '').replace(/[\s\u00a0]+/g, ' ').trim();
+    if (!disp) return { ok: false, msg: '법령 이름을 넣어 주세요.' };
+
+    // 시행령·시행규칙을 넣으면 끝의 표기를 떼어 모법을 구하고, 법률 이름을 넣으면 그 이름이 모법이다.
+    var base = baseLawName(disp) || disp;
+    var setNames = setNamesOf(base);
+    var entry = lawItem(base);
 
     // 지웠던 기본 항목이면 숨김만 풀어 다시 보이게 한다.
-    var hi = store.hidden.indexOf(canon(item.u));
+    var hi = store.hidden.indexOf(canon(entry.u));
     if (hi >= 0) {
       store.hidden.splice(hi, 1);
       saveStore(store);
-      return true;
+      return { ok: true, msg: '‘' + base + '’을(를) 다시 목록에 보이게 했습니다.' };
     }
 
-    var known = {};
-    PRESET_LAW.forEach(function (g) {
-      known[canon(directUrl(g.n, 'law'))] = 1;
-      g.subs.forEach(function (s) { known[canon(directUrl(s, 'law'))] = 1; });
-    });
-    PRESET_ADM.forEach(function (g) { known[canon(directUrl(g.n, 'adm'))] = 1; });
-    store.custom.forEach(function (c) { known[canon(c.u)] = 1; });
-    if (known[canon(item.u)]) return false;
+    var hit = knownGroups(store)[canon(entry.u)];
+    if (hit) {
+      // 이미 있는 모법은 새로 만들지 않는다. 사용자가 넣은 항목이면 빠진 시행령·시행규칙 칩만 채운다.
+      var c = hit.preset ? null : findCustom(store, entry.u);
+      if (c) {
+        var subs = Array.isArray(c.subs) ? c.subs.slice() : [];
+        var added = [];
+        setNames.forEach(function (s) { if (subs.indexOf(s) < 0) { subs.push(s); added.push(s); } });
+        if (added.length) {
+          c.subs = subs;
+          if (!c.k) c.k = 'law';
+          saveStore(store);
+          return { ok: true, msg: '‘' + base + '’에 ' + added.join(' · ') + '을(를) 더했습니다.' };
+        }
+      }
+      return { ok: false, msg: '‘' + hit.name + '’은(는) 이미 목록에 있습니다.' };
+    }
 
-    store.custom.push({ t: item.t, k: item.k, u: item.u, s: item.s || '' });
+    store.custom.push({ t: base, k: 'law', u: entry.u, s: entry.s, subs: setNames });
     saveStore(store);
-    return true;
+    return { ok: true, msg: '‘' + base + '’을(를) 세트로 추가했습니다. (' + [base].concat(setNames).join(' · ') + ')' };
   }
 
-  // ---------- law search + quick add ----------
+  function addAdmBookmark(name, url) {
+    var store = loadStore();
+    var disp = String(name || '').replace(/[\s\u00a0]+/g, ' ').trim();
+    if (!disp) return { ok: false, msg: '행정규칙 이름을 넣어 주세요.' };
+    var entryUrl = url || admItem(disp).u;
+
+    var hi = store.hidden.indexOf(canon(entryUrl));
+    if (hi >= 0) {
+      store.hidden.splice(hi, 1);
+      saveStore(store);
+      return { ok: true, msg: '‘' + disp + '’을(를) 다시 목록에 보이게 했습니다.' };
+    }
+    if (knownGroups(store)[canon(entryUrl)]) return { ok: false, msg: '‘' + disp + '’은(는) 이미 목록에 있습니다.' };
+
+    store.custom.push({ t: disp, k: 'adm', u: entryUrl, s: searchUrlOf(disp, 'adm'), subs: [] });
+    saveStore(store);
+    return { ok: true, msg: '행정규칙 목록에 추가했습니다.' };
+  }
+
+  // law.go.kr이 아닌 주소를 그대로 저장하는 경우
+  function addUrlBookmark(kind, name, url) {
+    var store = loadStore();
+    var key = canon(url);
+    var hi = store.hidden.indexOf(key);
+    if (hi >= 0) {
+      store.hidden.splice(hi, 1);
+      saveStore(store);
+      return { ok: true, msg: '‘' + name + '’을(를) 다시 목록에 보이게 했습니다.' };
+    }
+    if (knownGroups(store)[key]) return { ok: false, msg: '이미 목록에 있습니다.' };
+
+    store.custom.push({ t: name, k: kind, u: url, s: '', subs: [] });
+    saveStore(store);
+    return { ok: true, msg: '추가했습니다.' };
+  }
+
+  // ---------- law search ----------
   var lawQuery = $('#lawQuery');
-  var quickAdd = $('#quickAdd');
-  var qaLabel = $('#qaLabel');
-  var qaTimer = null;
 
   function syncLawLinks() {
     var q = lawQuery.value.trim();
@@ -950,37 +1031,6 @@
     }
     $('#lawSearchLaw').setAttribute('href', q ? LAW_SEARCH + encodeURIComponent(q) : LAW_SEARCH);
     $('#lawSearchAdm').setAttribute('href', q ? ADM_SEARCH + encodeURIComponent(q) : ADM_SEARCH);
-    if (q) {
-      qaLabel.textContent = '방금 검색한 ‘' + q + '’';
-      qaLabel.classList.remove('is-done');
-      quickAdd.hidden = false;
-    } else {
-      quickAdd.hidden = true;
-    }
-  }
-
-  function flashQa(text) {
-    qaLabel.textContent = text;
-    qaLabel.classList.add('is-done');
-    clearTimeout(qaTimer);
-    qaTimer = setTimeout(function () {
-      var q = lawQuery.value.trim();
-      if (!q) return;
-      qaLabel.textContent = '방금 검색한 ‘' + q + '’';
-      qaLabel.classList.remove('is-done');
-    }, 2600);
-  }
-
-  function quickAddRun(kind) {
-    var raw = lawQuery.value.trim();
-    if (!raw) return;
-    var name = raw;
-    var parsed = isLawUrl(raw) ? parseLawUrl(raw) : null;
-    if (parsed && parsed.name) { kind = parsed.kind; name = parsed.name; }
-    var item = { t: name, k: kind, u: directUrl(name, kind), s: searchUrlOf(name, kind) };
-    var added = addBookmark(item);
-    renderBookmarks();
-    flashQa(added ? '즐겨찾기에 추가했습니다 ✓' : '이미 즐겨찾기에 있습니다.');
   }
 
   lawQuery.addEventListener('input', function () {
@@ -990,8 +1040,6 @@
   lawQuery.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); syncLawLinks(); }
   });
-  $('#qaLaw').addEventListener('click', function () { quickAddRun('law'); });
-  $('#qaAdm').addEventListener('click', function () { quickAddRun('adm'); });
 
   // ---------- add form ----------
   var addKind = 'law';
@@ -1064,11 +1112,11 @@
     var raw = bmUrl.value.trim();
     var urlText = isLawUrl(raw) ? raw : (!raw && isLawUrl(name) ? name : '');
     var parsed = urlText ? parseLawUrl(urlText) : null;
-    var item;
+    var res;
 
     if (parsed && parsed.name) {
       setAddKind(parsed.kind);
-      item = { t: parsed.name, k: parsed.kind, u: parsed.url, s: searchUrlOf(parsed.name, parsed.kind) };
+      res = parsed.kind === 'adm' ? addAdmBookmark(parsed.name, parsed.url) : addLawBookmark(parsed.name, parsed.url);
     } else if (parsed) {
       bmMessage('주소에서 법령·행정규칙 이름을 찾지 못했습니다. 이름을 직접 넣어 주세요.');
       return;
@@ -1077,26 +1125,24 @@
         bmMessage('주소는 https:// 로 시작해야 합니다.');
         return;
       }
-      item = { t: name || raw, k: addKind, u: raw, s: '' };
+      res = addUrlBookmark(addKind, name || raw, raw);
     } else if (/^https?:\/\//i.test(name)) {
       // law.go.kr이 아닌 주소를 이름 칸에 그대로 넣은 경우: 주소 그대로 저장
-      item = { t: name, k: addKind, u: name, s: '' };
+      res = addUrlBookmark(addKind, name, name);
     } else {
       if (!name) {
         bmMessage('법령·행정규칙 이름이나 law.go.kr 주소를 넣어 주세요.');
         return;
       }
-      item = { t: name, k: addKind, u: directUrl(name, addKind), s: searchUrlOf(name, addKind) };
+      res = addKind === 'adm' ? addAdmBookmark(name) : addLawBookmark(name);
     }
-    var added = addBookmark(item);
+
     renderBookmarks();
-    if (added) {
+    if (res.ok) {
       bmName.value = '';
       bmUrl.value = '';
-      bmMessage('추가했습니다.');
-    } else {
-      bmMessage('이미 즐겨찾기에 있습니다.');
     }
+    bmMessage(res.msg);
   });
 
   // ---------- wide layout handling ----------
