@@ -23,6 +23,7 @@
     </div>
     <div class="db-strip">
       <span class="db-date">DB 기준 2026.12.04</span>
+      <button id="helpBtn" class="help-btn" type="button">❓ 사용법</button>
       <a class="db-update" href="prompt:ADD 소규·법령 앱의 알리오 내규 DB를 최신으로 업데이트해 주세요.">🔄 DB 업데이트</a>
     </div>
   </header>
@@ -102,6 +103,51 @@
       </div>
     </section>
   </main>
+
+  <div id="helpModal" class="modal" hidden>
+    <div class="modal-backdrop" id="helpBackdrop"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="helpTitle">사용법</h2>
+        <button class="modal-close" id="helpClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="help-sec">
+          <h3>① 홈 화면에 추가하기</h3>
+          <p>홈 화면에 두면 앱처럼 바로 열 수 있습니다.</p>
+          <ul>
+            <li><b>안드로이드 크롬</b> — 오른쪽 위 ⋮ → <b>홈 화면에 추가</b></li>
+            <li><b>아이폰 사파리</b> — 아래 공유 버튼 → <b>홈 화면에 추가</b></li>
+          </ul>
+        </section>
+
+        <section class="help-sec">
+          <h3>② 내부규정(소규) 보기</h3>
+          <ul>
+            <li>위쪽 분류 칩으로 <b>규정 · 요령 · 방침</b>만 골라 봅니다.</li>
+            <li>검색창에 제목이나 본문 키워드를 넣으면 규정과 조문이 함께 걸립니다. (예: 휴가, 계약, 소규)</li>
+            <li>조문 화면 위 <b>목차</b>에서 원하는 조로 바로 이동합니다.</li>
+            <li><b>제·개정</b> 이력과 <b>ALIO 원문</b> 바로 가기, 화면 아래 <b>원문 파일(PDF·HWP)</b> 내려받기가 있습니다.</li>
+          </ul>
+        </section>
+
+        <section class="help-sec">
+          <h3>③ 법령·행정규칙 &amp; 나만의 즐겨찾기</h3>
+          <ul>
+            <li><b>법령</b> 탭에서 이름을 넣고 <b>법령 검색</b>이나 <b>행정규칙 검색</b>을 누르면 law.go.kr에서 결과가 열립니다.</li>
+            <li>찾은 법령 이름이나 law.go.kr 주소를 <b>즐겨찾기 추가</b>에 붙여넣고 [추가]를 누르면 <b>법률·시행령·시행규칙이 세트로 자동 저장</b>됩니다. (…직제는 시행규칙만)</li>
+            <li>추가한 법령은 <b>자주 보는 법령</b>, 행정규칙은 <b>행정규칙</b> 목록 맨 아래에 붙습니다.</li>
+            <li>즐겨찾기는 <b>각자 브라우저(기기)에만 저장</b>되어 다른 사람 화면에는 보이지 않습니다. [삭제]를 두 번 누르면 지워집니다.</li>
+          </ul>
+        </section>
+
+        <section class="help-sec">
+          <h3>④ DB 업데이트</h3>
+          <p>내부규정은 ALIO 공시 기준으로 <b>매주 월요일 자동 업데이트</b>됩니다. 위쪽 <b>DB 기준</b> 날짜로 최신 여부를 확인하세요.</p>
+        </section>
+      </div>
+    </div>
+  </div>
 </div>
 <script src="regs-1.js"></script>
 <script src="regs-2.js"></script>

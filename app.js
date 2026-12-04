@@ -1145,6 +1145,23 @@
     bmMessage(res.msg);
   });
 
+  // ---------- 사용법 모달 ----------
+  var helpModal = $('#helpModal');
+  function openHelp() {
+    helpModal.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  function closeHelp() {
+    helpModal.hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+  $('#helpBtn').addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', closeHelp);
+  $('#helpBackdrop').addEventListener('click', closeHelp);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !helpModal.hidden) closeHelp();
+  });
+
   // ---------- wide layout handling ----------
   var mq = window.matchMedia('(min-width: 960px)');
   function onWideChange() {

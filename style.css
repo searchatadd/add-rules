@@ -94,8 +94,22 @@ html, body {
   color: var(--muted);
 }
 .db-date { font-weight: 600; letter-spacing: -.1px; }
-.db-update {
+.help-btn {
   margin-left: auto;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.help-btn:active { background: var(--accent-soft); color: var(--accent); }
+.db-update {
+  margin-left: 0;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--accent);
@@ -700,6 +714,68 @@ body.reader-open .icon-btn { display: inline-flex; }
 .bm-list a:active { color: var(--accent); }
 
 .msg { font-size: 12px; color: var(--accent); margin: 8px 0 0; min-height: 1em; }
+
+/* ---------- 사용법 모달 ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal[hidden] { display: none; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(10, 16, 28, .48); }
+.modal-panel {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(84vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(8, 14, 26, .28);
+  overflow: hidden;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-title { margin: 0; font-size: 16px; font-weight: 800; }
+.modal-close {
+  border: 0;
+  background: var(--chip);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.modal-close:active { background: var(--accent-soft); color: var(--accent); }
+.modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.help-sec { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.help-sec:last-child { border-bottom: 0; padding-bottom: 4px; }
+.help-sec h3 { margin: 0 0 6px; font-size: 13.5px; font-weight: 800; color: var(--accent); }
+.help-sec p { margin: 0 0 6px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+.help-sec ul { margin: 0; padding-left: 17px; }
+.help-sec li { margin-bottom: 4px; font-size: 12.5px; line-height: 1.7; }
+.help-sec b { color: var(--text); font-weight: 700; }
+body.modal-open { overflow: hidden; }
 
 /* ---------- wide layout ---------- */
 @media (min-width: 960px) {
