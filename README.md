@@ -4,7 +4,7 @@
 
 - 공개 주소: https://searchatadd.github.io/add-rules/
 - 구성: `index.html`, `app.js`, `style.css`, `regs-1.js` ~ `regs-6.js`(내규 DB)
-- 내규 DB 기준일: 2026.12.04. (ALIO 국방과학연구소 내부규정)
+- 내규 DB 기준일: 2026.12.07. (ALIO 국방과학연구소 내부규정)
 
 ## 사용법
 
