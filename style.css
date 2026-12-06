@@ -392,6 +392,14 @@ body.reader-open .icon-btn { display: inline-flex; }
 .btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 /* 피클 안에서만 보이는 '물어보기' 버튼 */
 .btn.ask-btn { border-color: var(--accent); color: var(--accent); }
+.reader-ask-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 18px 0;
+  background: var(--surface);
+}
+.reader-ask-bar[hidden] { display: none; }
+.hist-sep { color: var(--muted); }
 body.is-web .help-ask { display: none; }
 
 .toc-panel {

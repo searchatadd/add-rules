@@ -149,6 +149,8 @@
   var listMeta = $('#listMeta');
   var treeWrap = $('#treeWrap');
   var readerPane = $('#readerPane');
+  var readerAskBar = $('#readerAskBar');
+  var readerContent = $('#readerContent');
   var lawPane = $('#lawPane');
   var listPane = $('#listPane');
   var backBtn = $('#backBtn');
@@ -482,8 +484,12 @@
   }
 
   function renderReader(r) {
-    clear(readerPane);
+    clear(readerContent);
     parEls = [];
+    if (readerAskBar) readerAskBar.hidden = isWebPage();
+    try {
+      localStorage.setItem('add_rules_current_rule', JSON.stringify({ id: r.id, title: r.title, amend: r.amend }));
+    } catch (e) {}
     var qn = normalize(state.qr);
 
     var head = el('div', { class: 'reader-head' },
@@ -503,8 +509,7 @@
           class: 'btn', type: 'button', text: '제·개정 ' + r.hist.length + '건',
           onclick: function () { togglePanel('hist'); }
         }),
-        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null,
-        isWebPage() ? null : el('a', { class: 'btn ask-btn', href: askHref(r), text: '💬 물어보기' })
+        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null
       )
     );
 
@@ -536,7 +541,13 @@
         var end = Math.min(r.hist.length, shown + n);
         for (; shown < end; shown++) {
           var h = r.hist[shown];
-          var parts = [el('span', { class: 'hist-kind', text: h.kind })];
+          var parts = [];
+          if (h.inga_date) {
+            parts.push(el('span', { class: 'hist-kind', text: '개정인가' }));
+            parts.push(el('span', { text: h.inga_date }));
+            parts.push(el('span', { class: 'hist-sep', text: '·' }));
+          }
+          parts.push(el('span', { class: 'hist-kind', text: h.kind }));
           parts.push(el('span', { text: h.date }));
           if (h.issue) parts.push(el('span', { class: 'hist-issue', text: h.issue }));
           ul.appendChild(el('li', null, parts));
@@ -651,11 +662,11 @@
       });
     }
 
-    readerPane.appendChild(head);
-    readerPane.appendChild(tocPanel);
-    readerPane.appendChild(histPanel);
-    readerPane.appendChild(doc);
-    if (r.files && r.files.length) readerPane.appendChild(foot);
+    readerContent.appendChild(head);
+    readerContent.appendChild(tocPanel);
+    readerContent.appendChild(histPanel);
+    readerContent.appendChild(doc);
+    if (r.files && r.files.length) readerContent.appendChild(foot);
 
     readerPane.scrollTop = 0;
   }
@@ -688,8 +699,9 @@
   }
 
   function renderHome() {
-    clear(readerPane);
-    readerPane.appendChild(el('div', { class: 'empty-pick' },
+    if (readerAskBar) readerAskBar.hidden = true;
+    clear(readerContent);
+    readerContent.appendChild(el('div', { class: 'empty-pick' },
       el('div', null,
         el('div', { style: 'font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px', text: '국방과학연구소 내부규정 ' + regs.length + '건' }),
         el('div', { text: '왼쪽 목록에서 규정을 고르거나, 검색창에 규정명·본문 낱말을 넣어 보세요.' }),

@@ -40,7 +40,12 @@
       <div id="treeWrap" class="scroll"></div>
     </section>
 
-    <section id="readerPane" class="scroll" aria-label="규정 본문"></section>
+    <section id="readerPane" class="scroll" aria-label="규정 본문">
+      <div id="readerAskBar" class="reader-ask-bar" hidden>
+        <a id="askPickleBtn" class="btn ask-btn" href="prompt:ADD 소규·법령 앱에서 지금 보고 있는 규정의 개정 내용이나 주요 조항을 설명해 주세요.">💬 이 규정 물어보기</a>
+      </div>
+      <div id="readerContent"></div>
+    </section>
 
     <section id="lawPane" class="scroll" aria-label="법령·행정규칙" hidden>
       <div class="law-wrap">
@@ -150,12 +155,12 @@
     </div>
   </div>
 </div>
-<script src="regs-1.js"></script>
-<script src="regs-2.js"></script>
-<script src="regs-3.js"></script>
-<script src="regs-4.js"></script>
-<script src="regs-5.js"></script>
-<script src="regs-6.js"></script>
+<script src="data/regs-1.js"></script>
+<script src="data/regs-2.js"></script>
+<script src="data/regs-3.js"></script>
+<script src="data/regs-4.js"></script>
+<script src="data/regs-5.js"></script>
+<script src="data/regs-6.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
