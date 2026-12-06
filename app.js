@@ -66,7 +66,7 @@
   }
 
   // 피클 앱 화면이 아닌 곳(웹 브라우저)인지. 웹에서는 prompt: 링크가 아무 일도 하지 않으므로
-  // 피클 전용 버튼(DB 업데이트)을 숨긴다.
+  // 피클 전용 버튼(DB 업데이트·물어보기)을 숨긴다.
   function isWebPage() {
     var proto = (location.protocol || '').toLowerCase();
     var host = (location.hostname || '').toLowerCase();
@@ -476,6 +476,11 @@
     return '';
   }
 
+  // 피클 안에서만 쓰는 '물어보기' 링크. prompt: 뒤의 문장이 그대로 저에게 오는 메시지가 된다.
+  function askHref(r) {
+    return 'prompt:ADD 소규·법령 앱에서 「' + r.title + '」의 최근 제·개정 내용이나 주요 조항을 설명해 주세요.';
+  }
+
   function renderReader(r) {
     clear(readerPane);
     parEls = [];
@@ -498,7 +503,8 @@
           class: 'btn', type: 'button', text: '제·개정 ' + r.hist.length + '건',
           onclick: function () { togglePanel('hist'); }
         }),
-        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null
+        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null,
+        isWebPage() ? null : el('a', { class: 'btn ask-btn', href: askHref(r), text: '💬 물어보기' })
       )
     );
 

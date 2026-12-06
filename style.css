@@ -390,6 +390,9 @@ body.reader-open .icon-btn { display: inline-flex; }
 .btn:active { background: var(--chip); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+/* 피클 안에서만 보이는 '물어보기' 버튼 */
+.btn.ask-btn { border-color: var(--accent); color: var(--accent); }
+body.is-web .help-ask { display: none; }
 
 .toc-panel {
   border-bottom: 1px solid var(--line);
