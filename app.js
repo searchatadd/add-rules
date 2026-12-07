@@ -710,6 +710,12 @@
     if (!histPanel.hidden && histPanel._fitLead) histPanel._fitLead();
   }
 
+  // 창 너비가 바뀌면 승인 칸을 다시 잰다(좁은 화면에서 잰 값이 남지 않도록).
+  window.addEventListener('resize', function () {
+    var hp = $('#histPanel');
+    if (hp && !hp.hidden && hp._fitLead) hp._fitLead();
+  });
+
   function jumpTo(i) {
     // 머리말·목차에서 검색된 자리처럼 화면에 없는 문단이면 그 뒤 첫 문단으로 보낸다.
     while (i < parEls.length && !parEls[i]) i++;
