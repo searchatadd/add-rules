@@ -537,28 +537,33 @@
     // history panel
     var histPanel = el('div', { class: 'hist-panel', id: 'histPanel', hidden: '' });
     if (r.hist.length) {
-      var ul = el('ul', { class: 'hist-list' });
+      // 승인·인가 이력이 한 건이라도 있으면 왼쪽 컬럼을 만들어
+      // 승인이 없는 행도 '개정'이 같은 자리에서 시작하도록 세로로 맞춘다.
+      var hasLead = r.hist.some(function (x) { return x.appr_date || x.inga_date; });
+      var ul = el('ul', { class: hasLead ? 'hist-list hist-list--lead' : 'hist-list' });
       var shown = 0;
       function addRows(n) {
         var end = Math.min(r.hist.length, shown + n);
         for (; shown < end; shown++) {
           var h = r.hist[shown];
-          var parts = [];
           // 이사회 승인일 다음에 그 승인으로 확정된 개정일을 나란히 적는다.
+          var lead = el('span', { class: 'hist-lead' });
+          var sep = el('span', { class: 'hist-sep' });
           if (h.appr_date) {
-            parts.push(el('span', { class: 'hist-kind', text: '이사회 승인' }));
-            parts.push(el('span', { text: h.appr_date }));
-            parts.push(el('span', { class: 'hist-sep', text: '·' }));
+            lead.appendChild(el('span', { class: 'hist-kind', text: '이사회 승인' }));
+            lead.appendChild(el('span', { text: h.appr_date }));
+            sep.textContent = '·';
           }
           if (h.inga_date) {
-            parts.push(el('span', { class: 'hist-kind', text: '개정인가' }));
-            parts.push(el('span', { text: h.inga_date }));
-            parts.push(el('span', { class: 'hist-sep', text: '·' }));
+            lead.appendChild(el('span', { class: 'hist-kind', text: '개정인가' }));
+            lead.appendChild(el('span', { text: h.inga_date }));
+            sep.textContent = '·';
           }
-          parts.push(el('span', { class: 'hist-kind', text: KIND_LABEL[h.kind] || h.kind }));
-          parts.push(el('span', { text: h.date }));
-          if (h.issue) parts.push(el('span', { class: 'hist-issue', text: h.issue }));
-          ul.appendChild(el('li', null, parts));
+          var body = el('span', { class: 'hist-body' });
+          body.appendChild(el('span', { class: 'hist-kind', text: KIND_LABEL[h.kind] || h.kind }));
+          body.appendChild(el('span', { text: h.date }));
+          if (h.issue) body.appendChild(el('span', { class: 'hist-issue', text: h.issue }));
+          ul.appendChild(el('li', null, hasLead ? [lead, sep, body] : [body]));
         }
       }
       addRows(25);
