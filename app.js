@@ -18,6 +18,8 @@
   regs.forEach(function (r) { byId[r.id] = r; });
 
   var TIERS = ['규정', '요령', '방침', '기타'];
+  /* 연혁 표기 이름 — 원문의 '이사회승인'은 '이사회 승인'으로 보여 준다. */
+  var KIND_LABEL = { '이사회승인': '이사회 승인' };
   var CATS = ['전체', '정관', '직제', '인사·복무·징계', '보수', '기타'];
   var BM_KEY = 'addRules.lawBookmarks.v2';
   var OLD_BM_KEY = 'addRules.lawBookmarks.v1';
@@ -542,12 +544,18 @@
         for (; shown < end; shown++) {
           var h = r.hist[shown];
           var parts = [];
+          // 이사회 승인일 다음에 그 승인으로 확정된 개정일을 나란히 적는다.
+          if (h.appr_date) {
+            parts.push(el('span', { class: 'hist-kind', text: '이사회 승인' }));
+            parts.push(el('span', { text: h.appr_date }));
+            parts.push(el('span', { class: 'hist-sep', text: '·' }));
+          }
           if (h.inga_date) {
             parts.push(el('span', { class: 'hist-kind', text: '개정인가' }));
             parts.push(el('span', { text: h.inga_date }));
             parts.push(el('span', { class: 'hist-sep', text: '·' }));
           }
-          parts.push(el('span', { class: 'hist-kind', text: h.kind }));
+          parts.push(el('span', { class: 'hist-kind', text: KIND_LABEL[h.kind] || h.kind }));
           parts.push(el('span', { text: h.date }));
           if (h.issue) parts.push(el('span', { class: 'hist-issue', text: h.issue }));
           ul.appendChild(el('li', null, parts));
