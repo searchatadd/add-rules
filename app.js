@@ -541,6 +541,18 @@
       // 승인이 없는 행도 '개정'이 같은 자리에서 시작하도록 세로로 맞춘다.
       var hasLead = r.hist.some(function (x) { return x.appr_date || x.inga_date; });
       var ul = el('ul', { class: hasLead ? 'hist-list hist-list--lead' : 'hist-list' });
+      // 승인 칸 너비를 가장 긴 승인 줄에 맞춰 잰다. 판이 접혔을 때는 잴 수 없으므로
+      // 펌을 열 때(togglePanel)와 행을 더 그릴 때 다시 잰다.
+      function fitLead() {
+        if (!hasLead) return;
+        ul.style.removeProperty('--hist-lead-w');
+        var w = 0;
+        var leads = ul.querySelectorAll('.hist-lead');
+        for (var li2 = 0; li2 < leads.length; li2++) {
+          w = Math.max(w, leads[li2].getBoundingClientRect().width);
+        }
+        if (w > 0) ul.style.setProperty('--hist-lead-w', Math.ceil(w) + 'px');
+      }
       var shown = 0;
       function addRows(n) {
         var end = Math.min(r.hist.length, shown + n);
@@ -548,31 +560,32 @@
           var h = r.hist[shown];
           // 이사회 승인일 다음에 그 승인으로 확정된 개정일을 나란히 적는다.
           var lead = el('span', { class: 'hist-lead' });
-          var sep = el('span', { class: 'hist-sep' });
           if (h.appr_date) {
             lead.appendChild(el('span', { class: 'hist-kind', text: '이사회 승인' }));
             lead.appendChild(el('span', { text: h.appr_date }));
-            sep.textContent = '·';
           }
           if (h.inga_date) {
             lead.appendChild(el('span', { class: 'hist-kind', text: '개정인가' }));
             lead.appendChild(el('span', { text: h.inga_date }));
-            sep.textContent = '·';
           }
+          if (h.appr_date || h.inga_date) lead.appendChild(el('span', { class: 'hist-sep', text: '·' }));
           var body = el('span', { class: 'hist-body' });
           body.appendChild(el('span', { class: 'hist-kind', text: KIND_LABEL[h.kind] || h.kind }));
           body.appendChild(el('span', { text: h.date }));
           if (h.issue) body.appendChild(el('span', { class: 'hist-issue', text: h.issue }));
-          ul.appendChild(el('li', null, hasLead ? [lead, sep, body] : [body]));
+          ul.appendChild(el('li', null, hasLead ? [lead, body] : [body]));
         }
       }
       addRows(25);
+      fitLead();
+      histPanel._fitLead = fitLead;
       histPanel.appendChild(ul);
       if (r.hist.length > 25) {
         var moreBtn = el('button', {
           class: 'btn', type: 'button', text: '나머지 ' + (r.hist.length - 25) + '건 더 보기',
           onclick: function () {
             addRows(r.hist.length);
+            fitLead();
             moreBtn.remove();
           }
         });
@@ -694,6 +707,7 @@
       histPanel.hidden = !histPanel.hidden;
       tocPanel.hidden = true;
     }
+    if (!histPanel.hidden && histPanel._fitLead) histPanel._fitLead();
   }
 
   function jumpTo(i) {

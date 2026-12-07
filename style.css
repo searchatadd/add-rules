@@ -445,13 +445,12 @@ body.is-web .help-ask { display: none; }
 .hist-list li:last-child { border-bottom: 0; }
 .hist-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; min-width: 0; }
 .hist-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; }
-/* 승인·인가 이력이 있는 규정: 왼쪽 승인 컬럼 너비를 내용에 맞춰 잡고
-   승인이 없는 행에는 빈 컬럼을 두어 '개정'·'제정'의 시작 위치를 세로로 맞춘다. */
-.hist-list--lead li {
-  display: grid;
-  grid-template-columns: max-content max-content minmax(0, 1fr);
+/* 승인·인가 이력이 있는 규정: 왼쪽 승인 칸 너비(--hist-lead-w, 가장 긴 승인 줄에 맞춰 잰 값)를
+   모든 행에 같게 주어 승인이 없는 행도 '개정'·'제정'이 같은 세로 위치에서 시작한다. */
+.hist-list--lead .hist-lead {
+  flex: 0 0 var(--hist-lead-w, auto);
+  justify-content: flex-end;
 }
-.hist-list--lead .hist-lead { justify-content: flex-end; }
 .hist-kind {
   font-weight: 700;
   font-size: 11.5px;
@@ -851,9 +850,7 @@ body.tab-laws #lawPane { grid-column: 1 / -1; }
 
 /* 좁은 화면: 승인 컬럼을 풀고 승인 없는 행은 왼쪽 풀폭, 승인 있는 행은 자연스럽게 줄바꿈한다. */
 @media (max-width: 600px) {
-  .hist-list--lead li { display: flex; flex-wrap: wrap; }
-  .hist-list--lead .hist-lead { justify-content: flex-start; }
-  .hist-list--lead .hist-lead:empty,
-  .hist-list--lead .hist-sep:empty { display: none; }
+  .hist-list--lead .hist-lead { flex: 0 1 auto; justify-content: flex-start; }
+  .hist-list--lead .hist-lead:empty { display: none; }
   .hist-list--lead .hist-body { flex: 1 1 auto; }
 }
