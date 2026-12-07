@@ -848,9 +848,9 @@ body.tab-laws #listPane,
 body.tab-laws #readerPane { display: none !important; }
 body.tab-laws #lawPane { grid-column: 1 / -1; }
 
-/* 좁은 화면: 승인 컬럼을 풀고 승인 없는 행은 왼쪽 풀폭, 승인 있는 행은 자연스럽게 줄바꿈한다. */
+/* 좁은 화면에서도 승인 컬럼 너비(--hist-lead-w)를 유지해 개정 시작 위치를 세로로 맞춘다. */
 @media (max-width: 600px) {
-  .hist-list--lead .hist-lead { flex: 0 1 auto; justify-content: flex-start; }
-  .hist-list--lead .hist-lead:empty { display: none; }
-  .hist-list--lead .hist-body { flex: 1 1 auto; }
+  .hist-list--lead li { font-size: 12px; gap: 4px; }
+  .hist-list--lead .hist-lead,
+  .hist-list--lead .hist-body { gap: 4px; }
 }
