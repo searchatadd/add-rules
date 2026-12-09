@@ -541,17 +541,28 @@
       // 승인이 없는 행도 '개정'이 같은 자리에서 시작하도록 세로로 맞춘다.
       var hasLead = r.hist.some(function (x) { return x.appr_date || x.inga_date; });
       var ul = el('ul', { class: hasLead ? 'hist-list hist-list--lead' : 'hist-list' });
-      // 승인 칸 너비를 가장 긴 승인 줄에 맞춰 잰다. 판이 접혔을 때는 잴 수 없으므로
-      // 펌을 열 때(togglePanel)와 행을 더 그릴 때 다시 잰다.
+      // 연혁 줄을 세로로 맞춘다. 판이 접혀 있으면 잴 수 없으므로 펌을 열 때(togglePanel)와
+      // 창 너비가 바뀔 때, 행을 더 그릴 때 다시 잰다.
+      //  · 구분 라벨(개정·전부개정…)과 날짜의 칸 너비를 가장 넓은 값에 고정해, 글자 수나
+      //    숫자 폭(1·0)이 달라도 라벨의 오른쪽 끝·날짜·호수가 같은 세로선에서 시작한다.
+      //  · 승인 칸(--hist-lead-w)은 승인이 없는 행도 같은 자리에서 시작하도록 빈 공간으로 쓴다.
       function fitLead() {
-        if (!hasLead) return;
-        ul.style.removeProperty('--hist-lead-w');
-        var w = 0;
-        var leads = ul.querySelectorAll('.hist-lead');
-        for (var li2 = 0; li2 < leads.length; li2++) {
-          w = Math.max(w, leads[li2].getBoundingClientRect().width);
+        var PROPS = ['--hist-lead-w', '--hist-lead-label-w', '--hist-lead-date-w', '--hist-kind-w', '--hist-date-w'];
+        for (var pi = 0; pi < PROPS.length; pi++) ul.style.removeProperty(PROPS[pi]);
+        function maxW(sel) {
+          var w = 0;
+          var ns = ul.querySelectorAll(sel);
+          for (var ni = 0; ni < ns.length; ni++) w = Math.max(w, ns[ni].getBoundingClientRect().width);
+          return w;
         }
-        if (w > 0) ul.style.setProperty('--hist-lead-w', Math.ceil(w) + 'px');
+        function setW(name, w) { if (w > 0) ul.style.setProperty(name, Math.ceil(w) + 'px'); }
+        // 승인·인가가 없는 규정도 구분 라벨·날짜 칸은 맞춘다.
+        setW('--hist-kind-w', maxW('.hist-body .hist-kind'));
+        setW('--hist-date-w', maxW('.hist-body .hist-date'));
+        if (!hasLead) return;
+        setW('--hist-lead-label-w', maxW('.hist-lead .hist-kind'));
+        setW('--hist-lead-date-w', maxW('.hist-lead .hist-date'));
+        setW('--hist-lead-w', maxW('.hist-lead'));
       }
       var shown = 0;
       function addRows(n) {
@@ -562,16 +573,16 @@
           var lead = el('span', { class: 'hist-lead' });
           if (h.appr_date) {
             lead.appendChild(el('span', { class: 'hist-kind', text: '이사회 승인' }));
-            lead.appendChild(el('span', { text: h.appr_date }));
+            lead.appendChild(el('span', { class: 'hist-date', text: h.appr_date }));
           }
           if (h.inga_date) {
             lead.appendChild(el('span', { class: 'hist-kind', text: '개정인가' }));
-            lead.appendChild(el('span', { text: h.inga_date }));
+            lead.appendChild(el('span', { class: 'hist-date', text: h.inga_date }));
           }
           if (h.appr_date || h.inga_date) lead.appendChild(el('span', { class: 'hist-sep', text: '·' }));
           var body = el('span', { class: 'hist-body' });
           body.appendChild(el('span', { class: 'hist-kind', text: KIND_LABEL[h.kind] || h.kind }));
-          body.appendChild(el('span', { text: h.date }));
+          body.appendChild(el('span', { class: 'hist-date', text: h.date }));
           if (h.issue) body.appendChild(el('span', { class: 'hist-issue', text: h.issue }));
           ul.appendChild(el('li', null, hasLead ? [lead, body] : [body]));
         }
