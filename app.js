@@ -464,6 +464,19 @@
     return p;
   }
 
+  function isByeolpyoHeading(text) {
+    if (!/^(\[?\s*별표|\[?\s*별지|별표\s*제|별지\s*제)/.test(text)) return false;
+    if (text.charAt(0) === '[') {
+      if (/^\[[^\]]+\](?:\s*(?:에|를|을|에서|와|과|으로|로|은|는|이|가|이나|만|까지|부터)(?:\s|$)|(?:에|를|을|에서|와|과|으로|로|은|는|이|가|이나|만|까지|부터))/.test(text)) return false;
+      if (/^\[[^\]]+\]의(?!\s*붙임)/.test(text)) return false;
+      return true;
+    }
+    if (/^(?:별표|별지)\s*(?:제?\s*\d+(?:-\d+)?\s*(?:호|호의\s*\d+)?(?:\s*서식)?)\s*(?:\)?\s*(?:[에의를을와과은는이가로만]|에서|으로|이나|까지|부터|또는|및|내(?:\s|$)|,\s*별)|“)/.test(text)) {
+      return false;
+    }
+    return true;
+  }
+
   function docClassFor(r, i, text, tocIndex) {
     if (tocIndex >= 0) {
       var k = r.toc[tocIndex].k;
@@ -475,7 +488,7 @@
     if (SECT_LINE.test(text)) return 'h-절';
     if (/^제\s*\d+\s*조/.test(text)) return 'a-조';
     if (/^부\s*칙/.test(text)) return 'h-부칙';
-    if (/^(\[?\s*별표|\[?\s*별지|별표\s*제|별지\s*제)/.test(text)) return 'h-별표';
+    if (isByeolpyoHeading(text)) return 'h-별표';
     if (META_LINE.test(text)) return 'meta';
     return '';
   }
