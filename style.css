@@ -937,6 +937,9 @@ body.tab-laws #lawPane { grid-column: 1 / -1; }
   .db-strip { gap: 6px; padding: 0 8px 7px; font-size: 11px; }
   .db-strip .help-btn,
   .db-strip .db-update { padding: 4px 8px; font-size: 11px; }
+  /* 본문 도구 버튼 4개(목차·제·개정·ALIO·오류 제보)가 한 줄에 들어가도록 좁힌다. */
+  .reader-tools { gap: 5px; }
+  .reader-tools .btn { padding-left: 8px; padding-right: 8px; font-size: 12px; }
 }
 
 /* 좁은 화면에서도 승인 컬럼 너비(--hist-lead-w)를 유지해 개정 시작 위치를 세로로 맞춘다. */
