@@ -24,6 +24,8 @@
   var BM_KEY = 'addRules.lawBookmarks.v2';
   var OLD_BM_KEY = 'addRules.lawBookmarks.v1';
   var Q_KEY = 'addRules.lawQuery.v1';
+  // 오류·개선 제보를 받는 Google Apps Script 웹앱 주소. (메일 주소는 앱에 두지 않는다)
+  var REPORT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxEu0AShJ6SXWE8gru_4scQ4gjD8jgZUzHxruA88K-X5H_gXo0hFKZHbggQ6qiKzaZp/exec';
 
   var LAW_BASE = 'https://www.law.go.kr/법령/';
   var ADM_BASE = 'https://www.law.go.kr/행정규칙/';
@@ -501,6 +503,7 @@
   function renderReader(r) {
     clear(readerContent);
     parEls = [];
+    lastSelection = null;
     if (readerAskBar) readerAskBar.hidden = isWebPage();
     try {
       localStorage.setItem('add_rules_current_rule', JSON.stringify({ id: r.id, title: r.title, amend: r.amend }));
@@ -524,7 +527,11 @@
           class: 'btn', type: 'button', text: '제·개정 ' + r.hist.length + '건',
           onclick: function () { togglePanel('hist'); }
         }),
-        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null
+        r.alio ? el('a', { class: 'btn', href: r.alio, text: 'ALIO 원문' }) : null,
+        el('button', {
+          class: 'btn report-tool', type: 'button', id: 'readerReportBtn', text: '🛠️ 오류 제보',
+          onclick: function () { openReport(r); }
+        })
       )
     );
 
@@ -757,6 +764,7 @@
 
   function renderHome() {
     if (readerAskBar) readerAskBar.hidden = true;
+    lastSelection = null;
     clear(readerContent);
     readerContent.appendChild(el('div', { class: 'empty-pick' },
       el('div', null,
@@ -1222,19 +1230,285 @@
 
   // ---------- 사용법 모달 ----------
   var helpModal = $('#helpModal');
+  var reportModal = $('#reportModal');
+  function syncModalOpen() {
+    document.body.classList.toggle('modal-open', !helpModal.hidden || !reportModal.hidden);
+  }
   function openHelp() {
+    reportModal.hidden = true;
     helpModal.hidden = false;
-    document.body.classList.add('modal-open');
+    syncModalOpen();
   }
   function closeHelp() {
     helpModal.hidden = true;
-    document.body.classList.remove('modal-open');
+    syncModalOpen();
   }
   $('#helpBtn').addEventListener('click', openHelp);
   $('#helpClose').addEventListener('click', closeHelp);
   $('#helpBackdrop').addEventListener('click', closeHelp);
+
+  // ---------- 오류·개선 제보 모달 ----------
+  var reportCtx = { mode: 'app', rule: null, section: '', selectedText: '' };
+  var reportBusy = false;
+  var lastSelection = null;
+  var reportCtxBox = $('#reportCtx');
+  var reportCtxNote = $('#reportCtxNote');
+  var reportCtxRule = $('#reportCtxRule');
+  var reportCtxSecRow = $('#reportCtxSecRow');
+  var reportCtxSec = $('#reportCtxSec');
+  var reportCtxSelRow = $('#reportCtxSelRow');
+  var reportCtxSel = $('#reportCtxSel');
+  var reportTitle = $('#reportTitle');
+  var reportContent = $('#reportContent');
+  var reportSend = $('#reportSend');
+  var reportMsg = $('#reportMsg');
+
+  function cleanOne(s, max) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max || 300);
+  }
+  function reportHeadingBlocks() {
+    return readerContent.querySelectorAll('.doc .art, .doc p.h-장, .doc p.h-절, .doc p.h-부칙, .doc p.h-별표');
+  }
+  function reportHeadingText(node) {
+    if (!node) return '';
+    if (node.classList && node.classList.contains('art')) {
+      var h = node.querySelector('.a-조');
+      return cleanOne(h ? h.textContent : node.textContent, 200);
+    }
+    return cleanOne(node.textContent, 200);
+  }
+  function reportSectionLabel(target) {
+    if (!target) return '';
+    var blocks = reportHeadingBlocks();
+    var chap = '', sect = '';
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b === target) break;
+      if (b.classList.contains('h-장')) { chap = reportHeadingText(b); sect = ''; }
+      else if (b.classList.contains('h-절')) { sect = reportHeadingText(b); }
+    }
+    var label = reportHeadingText(target);
+    var isChap = target.classList.contains('h-장');
+    var isSect = target.classList.contains('h-절');
+    var parts = [];
+    if (!isChap && chap && chap !== label) parts.push(chap);
+    if (!isChap && !isSect && sect && sect !== label) parts.push(sect);
+    if (label) parts.push(label);
+    return cleanOne(parts.join(' › '), 240);
+  }
+  function reportHeadingTarget(el) {
+    if (!el || !readerContent.contains(el)) return null;
+    var blocks = reportHeadingBlocks();
+    var i, rel;
+    for (i = 0; i < blocks.length; i++) {
+      if (blocks[i].contains(el)) return blocks[i];
+    }
+    var found = null;
+    for (i = 0; i < blocks.length; i++) {
+      rel = blocks[i].compareDocumentPosition(el);
+      if (rel & Node.DOCUMENT_POSITION_FOLLOWING) found = blocks[i];
+      else if (rel & Node.DOCUMENT_POSITION_PRECEDING) break;
+    }
+    return found;
+  }
+  function reportVisibleHeading() {
+    var blocks = reportHeadingBlocks();
+    if (!blocks.length) return null;
+    var paneRect = readerPane.getBoundingClientRect();
+    var headEl = readerPane.querySelector('.reader-head');
+    var headH = headEl ? headEl.getBoundingClientRect().height : 0;
+    var topLine = paneRect.top + headH + 6;
+    var cand = null, i, r;
+    for (i = 0; i < blocks.length; i++) {
+      r = blocks[i].getBoundingClientRect();
+      if (r.top <= topLine) cand = blocks[i];
+      else break;
+    }
+    if (cand) return cand;
+    for (i = 0; i < blocks.length; i++) {
+      r = blocks[i].getBoundingClientRect();
+      if (r.bottom >= topLine) return blocks[i];
+    }
+    return blocks[0];
+  }
+  function reportCollect() {
+    var out = { section: '', selectedText: '' };
+    var selEl = null;
+    try {
+      var sel = window.getSelection();
+      if (sel && sel.rangeCount && !sel.isCollapsed) {
+        var t = cleanOne(sel.toString(), 1000);
+        var node = sel.getRangeAt(0).commonAncestorContainer;
+        var e = node.nodeType === 1 ? node : node.parentElement;
+        if (t && e && readerContent.contains(e)) {
+          out.selectedText = t;
+          selEl = e;
+        }
+      }
+    } catch (err) {}
+    if (!out.selectedText && lastSelection && lastSelection.text) {
+      out.selectedText = lastSelection.text;
+      selEl = lastSelection.el || null;
+    }
+    var target = selEl ? reportHeadingTarget(selEl) : null;
+    if (!target) target = reportVisibleHeading();
+    out.section = reportSectionLabel(target);
+    return out;
+  }
+  function openReport(rule) {
+    reportBusy = false;
+    reportCtx = { mode: rule ? 'rule' : 'app', rule: rule || null, section: '', selectedText: '' };
+    if (rule) {
+      var got = reportCollect();
+      reportCtx.section = got.section;
+      reportCtx.selectedText = got.selectedText;
+    }
+    var isRule = reportCtx.mode === 'rule';
+    reportCtxBox.hidden = !isRule;
+    reportCtxNote.hidden = isRule;
+    if (isRule) {
+      reportTitle.textContent = '오류 제보';
+      reportCtxRule.textContent = rule.title;
+      reportCtxSecRow.hidden = !reportCtx.section;
+      reportCtxSec.textContent = reportCtx.section;
+      reportCtxSelRow.hidden = !reportCtx.selectedText;
+      reportCtxSel.textContent = reportCtx.selectedText ? '“' + reportCtx.selectedText + '”' : '';
+      reportContent.placeholder = '예: 띄어쓰기가 붙어 있어요 / 별표가 끊겼어요 / 이 조항의 오류';
+    } else {
+      reportTitle.textContent = '개선 제보';
+      reportContent.placeholder = '예: 불편한 점 / 있으면 좋겠는 기능 / 개선 의견';
+    }
+    reportContent.value = '';
+    reportContent.disabled = false;
+    reportSend.hidden = false;
+    reportSend.disabled = false;
+    reportSend.textContent = '제보 보내기';
+    reportMsg.textContent = '';
+    reportMsg.className = 'report-msg';
+    helpModal.hidden = true;
+    reportModal.hidden = false;
+    syncModalOpen();
+    setTimeout(function () { try { reportContent.focus(); } catch (err) {} }, 30);
+  }
+  function closeReport() {
+    reportModal.hidden = true;
+    syncModalOpen();
+  }
+  $('#reportBtn').addEventListener('click', function () { openReport(null); });
+  $('#helpReportBtn').addEventListener('click', function () { openReport(null); });
+  $('#reportClose').addEventListener('click', closeReport);
+  $('#reportClose2').addEventListener('click', closeReport);
+  $('#reportBackdrop').addEventListener('click', closeReport);
+
+  function reportPayload() {
+    var text = String(reportContent.value || '').replace(/\s+$/, '');
+    var ctx = reportCtx;
+    var isRule = ctx.mode === 'rule' && !!ctx.rule;
+    return {
+      type: isRule ? 'rule' : 'app',
+      ruleTitle: isRule ? String(ctx.rule.title || '') : '',
+      section: isRule ? String(ctx.section || '') : '',
+      selectedText: isRule ? String(ctx.selectedText || '') : '',
+      message: text,
+      pageUrl: String(location.href || '').slice(0, 500),
+      userAgent: String(navigator.userAgent || '').slice(0, 300)
+    };
+  }
+  function reportFetch(url, opts, ms) {
+    if (typeof AbortController === 'undefined' || !window.fetch) return Promise.reject(new Error('unsupported'));
+    var ac = new AbortController();
+    var timer = setTimeout(function () { try { ac.abort(); } catch (err) {} }, ms || 15000);
+    var o = {};
+    Object.keys(opts || {}).forEach(function (k) { o[k] = opts[k]; });
+    o.signal = ac.signal;
+    return fetch(url, o).then(function (res) {
+      clearTimeout(timer);
+      return res;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+  function reportPostDirect(payload) {
+    return reportFetch(REPORT_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    }, 15000).then(function (res) {
+      return res.text().then(function (txt) {
+        var j = null;
+        try { j = JSON.parse(txt); } catch (err) {}
+        if (res.ok && j && j.ok) return true;
+        throw new Error('report_send_failed');
+      });
+    });
+  }
+  function reportPostMiniApp(payload) {
+    return reportFetch('api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }, 15000).then(function (res) {
+      if (!res.ok) throw new Error('report_backend_failed');
+      return res.json().then(function (j) {
+        if (j && j.ok) return true;
+        throw new Error('report_send_failed');
+      });
+    });
+  }
+  function reportSendRequest(payload) {
+    if (isWebPage()) return reportPostDirect(payload);
+    return reportPostMiniApp(payload).catch(function () { return reportPostDirect(payload); });
+  }
+  reportSend.addEventListener('click', function () {
+    if (reportBusy) return;
+    var payload = reportPayload();
+    if (!payload.message.trim() && !payload.selectedText) {
+      reportMsg.textContent = '제보 내용을 적어 주세요.';
+      reportMsg.className = 'report-msg is-err';
+      try { reportContent.focus(); } catch (err) {}
+      return;
+    }
+    reportBusy = true;
+    reportSend.disabled = true;
+    reportSend.textContent = '보내는 중…';
+    reportMsg.textContent = '';
+    reportMsg.className = 'report-msg';
+    reportSendRequest(payload).then(function () {
+      reportBusy = false;
+      reportSend.hidden = true;
+      reportContent.disabled = true;
+      reportMsg.textContent = '제보가 접수되었습니다. 확인 후 반영하겠습니다!';
+      reportMsg.className = 'report-msg is-ok';
+      lastSelection = null;
+    }, function () {
+      reportBusy = false;
+      reportSend.disabled = false;
+      reportSend.textContent = '제보 보내기';
+      reportMsg.textContent = '제보를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      reportMsg.className = 'report-msg is-err';
+    });
+  });
+
+  // 독서 화면에서 드래그한 문장을 기억해 둔다(버튼을 누르는 사이 선택이 풀려도 살리기 위해).
+  document.addEventListener('selectionchange', function () {
+    try {
+      var sel = window.getSelection();
+      if (!sel || !sel.rangeCount || sel.isCollapsed) return;
+      var t = cleanOne(sel.toString(), 1000);
+      if (!t) return;
+      var node = sel.getRangeAt(0).commonAncestorContainer;
+      var e = node.nodeType === 1 ? node : node.parentElement;
+      if (!e || !readerContent.contains(e)) return;
+      lastSelection = { text: t, el: e };
+    } catch (err) {}
+  });
+
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !helpModal.hidden) closeHelp();
+    if (e.key !== 'Escape') return;
+    if (!reportModal.hidden) closeReport();
+    else if (!helpModal.hidden) closeHelp();
   });
 
   // ---------- wide layout handling ----------

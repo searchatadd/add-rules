@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="favicon.png?v=1">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261209a">
+<link rel="stylesheet" href="style.css?v=20261216a">
 </head>
 <body>
 <div id="app">
@@ -29,6 +29,7 @@
     <div class="db-strip">
       <span class="db-date">DB 기준 2026.12.14.</span>
       <button id="helpBtn" class="help-btn" type="button">❓ 사용법</button>
+      <button id="reportBtn" class="help-btn report-btn" type="button">🛠️ 제보</button>
       <a class="db-update" href="prompt:ADD 소규·법령 앱의 알리오 내규 DB를 최신으로 업데이트해 주세요.">🔄 DB 업데이트</a>
     </div>
   </header>
@@ -139,6 +140,7 @@
             <li>조문 화면 위 <b>목차</b>에서 원하는 조로 바로 이동합니다.</li>
             <li><b>제·개정</b> 이력과 <b>ALIO 원문</b> 바로 가기, 화면 아래 <b>원문 파일(PDF·HWP)</b> 내려받기가 있습니다.</li>
             <li class="help-ask"><b>💬 물어보기</b> — 지금 보는 규정의 개정 내용이나 주요 조항을 저에게 바로 물어봅니다. (피클 앱에서만 보입니다)</li>
+            <li><b>🛠️ 오류 제보</b> — 조항을 읽다가 오탈자·띄어쓰기·별표 오류를 발견하면 본문 화면 위 <b>🛠️ 오류 제보</b> 버튼으로 알려 주세요.</li>
           </ul>
         </section>
 
@@ -156,6 +158,48 @@
           <h3>④ DB 업데이트</h3>
           <p>내부규정은 ALIO 공시 기준으로 <b>매주 월요일 자동 업데이트</b>됩니다. 위쪽 <b>DB 기준</b> 날짜로 최신 여부를 확인하세요.</p>
         </section>
+
+        <section class="help-sec">
+          <h3>⑤ 오류·개선 제보</h3>
+          <p>본문에서 잘못된 부분을 발견하면 규정 화면 위쪽 <b>🛠️ 오류 제보</b> 버튼을 누르세요. 보고 있던 규정·조항과 드래그한 문장이 자동으로 담기고, 제보 내용만 적어 보내면 됩니다.</p>
+          <p>앱에 바라는 점은 위쪽 <b>🛠️ 제보</b> 버튼으로 알려 주세요.</p>
+          <button id="helpReportBtn" class="btn report-open-btn" type="button">🛠️ 개선 제보하기</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="reportModal" class="modal" hidden>
+    <div class="modal-backdrop" id="reportBackdrop"></div>
+    <div class="modal-panel report-panel" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="reportTitle">오류 제보</h2>
+        <button class="modal-close" id="reportClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body report-body">
+        <div id="reportCtx" class="report-ctx" hidden>
+          <div class="report-ctx-row">
+            <span class="report-ctx-k">규정</span>
+            <span class="report-ctx-v" id="reportCtxRule"></span>
+          </div>
+          <div class="report-ctx-row" id="reportCtxSecRow">
+            <span class="report-ctx-k">조항</span>
+            <span class="report-ctx-v" id="reportCtxSec"></span>
+          </div>
+          <div class="report-ctx-row" id="reportCtxSelRow">
+            <span class="report-ctx-k">선택 문장</span>
+            <span class="report-ctx-v report-ctx-quote" id="reportCtxSel"></span>
+          </div>
+        </div>
+        <p id="reportCtxNote" class="report-ctx-note" hidden>앱 전체에 바라는 점이나 불편한 점을 적어 주세요.</p>
+        <label class="report-label" for="reportContent">제보 내용</label>
+        <textarea id="reportContent" class="report-textarea" rows="4" maxlength="2000" placeholder="예: 띄어쓰기가 붙어 있어요 / 별표가 끊겼어요 / 개선 의견"></textarea>
+        <p class="report-hint">보내 주신 내용은 규정과 앱을 다듬는 데에만 사용합니다.</p>
+        <div class="report-actions">
+          <button id="reportSend" class="btn primary report-act" type="button">제보 보내기</button>
+          <button id="reportClose2" class="btn report-act" type="button">닫기</button>
+        </div>
+        <p id="reportMsg" class="report-msg" role="status" aria-live="polite"></p>
       </div>
     </div>
   </div>
@@ -166,6 +210,6 @@
 <script src="data/regs-4.js"></script>
 <script src="data/regs-5.js"></script>
 <script src="data/regs-6.js"></script>
-<script src="app.js?v=20261215a"></script>
+<script src="app.js?v=20261216a"></script>
 </body>
 </html>

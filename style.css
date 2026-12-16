@@ -108,6 +108,8 @@ html, body {
   white-space: nowrap;
 }
 .help-btn:active { background: var(--accent-soft); color: var(--accent); }
+.help-btn.report-btn { color: var(--accent); border-color: var(--line-strong); }
+.help-btn.report-btn:active { background: var(--accent-soft); }
 .db-update {
   margin-left: 0;
   font-size: 11.5px;
@@ -392,6 +394,9 @@ body.reader-open .icon-btn { display: inline-flex; }
 .btn.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 /* 피클 안에서만 보이는 '물어보기' 버튼 */
 .btn.ask-btn { border-color: var(--accent); color: var(--accent); }
+/* 본문 화면의 '오류 제보' 버튼 (웹·피클 모두 보인다) */
+.btn.report-tool { border-color: var(--accent); color: var(--accent); }
+.btn.report-tool:active { background: var(--accent-soft); }
 .reader-ask-bar {
   display: flex;
   justify-content: flex-end;
@@ -815,6 +820,65 @@ body.is-web .help-ask { display: none; }
 .help-sec b { color: var(--text); font-weight: 700; }
 body.modal-open { overflow: hidden; }
 
+/* ---------- 오류·개선 제보 모달 ---------- */
+.report-panel { width: min(500px, 100%); }
+.report-body { padding-top: 12px; }
+.report-ctx {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.report-ctx[hidden] { display: none; }
+.report-ctx-row { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; line-height: 1.55; }
+.report-ctx-row[hidden] { display: none; }
+.report-ctx-k { flex: 0 0 58px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.report-ctx-v { min-width: 0; flex: 1 1 auto; color: var(--text); font-weight: 600; word-break: break-word; }
+.report-ctx-quote {
+  font-weight: 500;
+  color: var(--accent);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.report-ctx-note { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); }
+.report-ctx-note[hidden] { display: none; }
+.report-label { display: block; margin: 0 0 5px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.report-textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  padding: 9px 11px;
+  min-height: 108px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.report-textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.report-textarea:disabled { opacity: .6; }
+.report-hint { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.report-act { flex: 1 1 140px; justify-content: center; padding: 10px 12px; font-size: 13px; }
+.report-act[hidden] { display: none; }
+.report-msg { margin: 10px 0 0; min-height: 1.2em; font-size: 12.5px; font-weight: 700; color: var(--accent); line-height: 1.5; }
+.report-msg.is-err { color: #c0392b; }
+.report-msg.is-ok { color: var(--accent); }
+.report-open-btn { margin-top: 2px; }
+@media (prefers-color-scheme: dark) {
+  .report-msg.is-err { color: #ff8d80; }
+}
+
 /* ---------- wide layout ---------- */
 @media (min-width: 960px) {
   #panes { grid-template-columns: 390px minmax(0, 1fr); gap: 0; }
@@ -865,6 +929,13 @@ body.modal-open { overflow: hidden; }
 body.tab-laws #listPane,
 body.tab-laws #readerPane { display: none !important; }
 body.tab-laws #lawPane { grid-column: 1 / -1; }
+
+/* 390px 폰에서 DB 날짜·사용법·제보·DB 업데이트가 한 줄에 들어가도록 좁힌다. */
+@media (max-width: 420px) {
+  .db-strip { gap: 6px; padding: 0 8px 7px; font-size: 11px; }
+  .db-strip .help-btn,
+  .db-strip .db-update { padding: 4px 8px; font-size: 11px; }
+}
 
 /* 좁은 화면에서도 승인 컬럼 너비(--hist-lead-w)를 유지해 개정 시작 위치를 세로로 맞춘다. */
 @media (max-width: 600px) {
