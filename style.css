@@ -110,6 +110,8 @@ html, body {
 .help-btn:active { background: var(--accent-soft); color: var(--accent); }
 .help-btn.report-btn { color: var(--accent); border-color: var(--line-strong); }
 .help-btn.report-btn:active { background: var(--accent-soft); }
+/* 상단 바에 버튼이 여러 개일 때는 첫 버튼만 왼쪽 여백으로 밀어 오른쪽에 나란히 붙인다. */
+.db-strip .help-btn + .help-btn { margin-left: 0; }
 .db-update {
   margin-left: 0;
   font-size: 11.5px;
