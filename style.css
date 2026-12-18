@@ -568,10 +568,11 @@ body.is-web .help-ask { display: none; }
 }
 .doc p.art-txt { margin: 2px 0 0; }
 
-/* 항 · 호 · 목 · 세목 — 내어쓰기
-   기호 칸(--mk-w)을 고정폭으로 두고 padding-left·text-indent를 같은 폭으로 묶어
-   둘째 줄 이하는 기호 뒤 본문 시작선에 세로로 딱 맞는다. (①) 1. 가. 1) 가) ) */
-.doc p.lv1 { --mk-w: 1.35rem; padding-left: var(--mk-w); text-indent: calc(var(--mk-w) * -1); margin-bottom: 6px; }
+/* 항 · 호 · 목 · 세목 — 줄맞춤
+   항(①)은 내어쓰기를 두지 않아 padding-left: 0 → 둘째 줄 이하가 ① 동그라미 왼쪽 끝선과
+   세로로 맞는다. 호·목·세목은 기호 칸(--mk-w)을 고정폭으로 두고 padding-left·text-indent를
+   같은 폭으로 묶어 둘째 줄이 기호 뒤 본문 시작선에 맞는다. (①) 1. 가. 1) 가) ) */
+.doc p.lv1 { padding-left: 0; text-indent: 0; margin-bottom: 6px; }
 .doc p.lv2 { --mk-w: 1.05rem; padding-left: 2.15rem; text-indent: calc(var(--mk-w) * -1); margin-bottom: 5px; }
 .doc p.lv3 { --mk-w: 1.30rem; padding-left: 3.40rem; text-indent: calc(var(--mk-w) * -1); margin-bottom: 4px; font-size: 14.5px; }
 .doc p.lv4 { --mk-w: 1.15rem; padding-left: 4.20rem; text-indent: calc(var(--mk-w) * -1); margin-bottom: 4px; font-size: 14px; color: var(--muted); line-height: 1.65; }
@@ -584,7 +585,7 @@ body.is-web .help-ask { display: none; }
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.doc p.lv1 .mk { color: var(--text); font-weight: 600; }
+.doc p.lv1 .mk { width: auto; min-width: 0; margin-right: 0.3em; color: var(--text); font-weight: 600; }
 .doc p.lv2 .mk { color: var(--muted); }
 .doc p.lv4 .mk { color: var(--line-strong); }
 /* 조문 제목 바로 뒤에 ①항이 이어질 때 — 제목과 항 사이에 숨을 조금 둔다 */
