@@ -426,6 +426,9 @@
   var TOC_DOTS = /(?:·|ㆍ|…){3,}/;
   var TOC_NUMLINE = /^제\s*\d+\s*(?:장|절|조)\s+\S[^\n]{0,50}\s+\d{1,3}\s*$/;
   var CHAP_LINE = /^제\s*\d+\s*장/;
+  // '제N장' 없이 '보 칙'만 있는 장(예: 기술료 징수 및 사용 요령 제17조 앞).
+  // 본문 문장이 걸리지 않도록 한 줄 전체가 보 칙인 경우만 장 제목으로 본다.
+  var BOCHIK_LINE = /^\s*보\s*칙\s*$/;
   var SECT_LINE = /^제\s*\d+\s*절/;
   var META_LINE = /^(?:[(\[]\s*(?:삭제|본조신설|전문개정|일부개정|전부개정|개정|신설|제목개정|타법개정)|삭제\s|본조신설\s)/;
   var CIRC_MK = /^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚])\s*/;
@@ -486,7 +489,7 @@
       if (k === '절') return 'h-절';
       if (k === '조') return 'a-조';
     }
-    if (CHAP_LINE.test(text)) return 'h-장';
+    if (CHAP_LINE.test(text) || BOCHIK_LINE.test(text)) return 'h-장';
     if (SECT_LINE.test(text)) return 'h-절';
     if (/^제\s*\d+\s*조/.test(text)) return 'a-조';
     if (/^부\s*칙/.test(text)) return 'h-부칙';
